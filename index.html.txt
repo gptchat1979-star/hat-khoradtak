@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1b5e20">
+  <title>هات خردتك | الفشن وبني سويف</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --whatsapp: #25D366;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #222222;
+      --muted: #5f6368;
+      --border: #d0d7de;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 480px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 16px; }
+    .header h1 { color: var(--primary); margin: 0 0 6px; font-size: 26px; }
+    .header p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); margin-bottom: 16px;
+    }
+    .card-title {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; font-size: 15px; font-weight: 700;
+    }
+    .refresh-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--primary);
+      border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .prices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .price-box {
+      background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 10px;
+      padding: 10px; text-align: center;
+    }
+    .price-box .name { font-weight: 700; font-size: 14px; color: var(--primary); }
+    .price-box .val { font-size: 16px; font-weight: 700; margin-top: 4px; }
+    .price-box .upd { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    select, input {
+      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; background: #fff; color: var(--text);
+    }
+    .estimate {
+      background: #fff8e1; border: 1px solid #ffe082; padding: 12px;
+      border-radius: 10px; margin-top: 14px; text-align: center; font-weight: 700; color: #795548;
+    }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px;
+      color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-wa { background: var(--whatsapp); }
+    .btn-call { background: var(--primary); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .status-msg {
+      margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 13px;
+      text-align: center; display: none;
+    }
+    .status-ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+    .status-err { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
+    .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>♻️ هات خردتك</h1>
+      <p>أسعار اليوم الاسترشادية في الفشن ومراكز بني سويف</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📊 أسعار الكيلو اليوم (استرشادية)</span>
+        <button type="button" class="refresh-btn" onclick="loadPrices(true)">تحديث</button>
+      </div>
+      <div id="pricesList" class="prices-grid">
+        <div class="price-box" style="grid-column: span 2;">جاري تحميل الأسعار...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="item">اختر نوع الخردة</label>
+      <select id="item" onchange="calcEstimate()"></select>
+
+      <label for="quantity">الكمية التقريبية (بالكيلو)</label>
+      <input type="number" id="quantity" placeholder="مثال: 50" min="1" step="any" oninput="calcEstimate()">
+
+      <label for="area">المنطقة / المركز</label>
+      <select id="area">
+        <option value="الفشن">الفشن</option>
+        <option value="ببا">ببا</option>
+        <option value="سمسطا">سمسطا</option>
+        <option value="بني سويف">بني سويف</option>
+        <option value="الواسطى">الواسطى</option>
+        <option value="ناصر">ناصر</option>
+        <option value="إهناسيا">إهناسيا</option>
+      </select>
+
+      <label for="phone">رقم تليفونك (اختياري لتأكيد الطلب)</label>
+      <input type="tel" id="phone" placeholder="01XXXXXXXXX" inputmode="tel">
+
+      <div id="estimateBox" class="estimate" style="display:none;"></div>
+
+      <button type="button" id="btnWa" class="btn btn-wa" onclick="submitOrder('واتساب')">
+        💬 إرسال التفاصيل واتساب للتاجر
+      </button>
+      <button type="button" id="btnCall" class="btn btn-call" onclick="submitOrder('اتصال مباشر')">
+        📞 اتصال مباشر بالتاجر
+      </button>
+
+      <div id="statusBox" class="status-msg"></div>
+
+      <p class="note">
+        الدفع كاش عند الاستلام والوزن، والسعر النهائي بعد المعاينة والاتفاق مع التاجر.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ======== إعدادات المشروع ========
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyE0lRCBmNWeQ-qyW4HWmY493zTFIrt7D9IUEEEd1HcXRWSn2Cwr88l1KJvcyKCAMw/exec";
+    const TRADER_PHONE = "201000000000"; // عدّله لرقم واتساب التاجر بالصيغة الدولية
+    const TRADER_CALL = "01000000000";   // عدّله لرقم اتصال التاجر المباشر
+    // ==================================
+
+    const FALLBACK_PRICES = [
+      { item: "حديد ومعادن", price: 18, updated: "" },
+      { item: "كرتون وورق", price: 6, updated: "" },
+      { item: "بلاستيك", price: 10, updated: "" },
+      { item: "مختلط", price: 8, updated: "" }
+    ];
+
+    let priceMap = {};
+
+    function showStatus(msg, isError = false) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = 'status-msg ' + (isError ? 'status-err' : 'status-ok');
+      box.style.display = 'block';
+    }
+
+    function renderPrices(rows, isFallback = false) {
+      const listEl = document.getElementById('pricesList');
+      const selectEl = document.getElementById('item');
+      const previousSelection = selectEl.value;
+
+      priceMap = {};
+      listEl.innerHTML = '';
+      selectEl.innerHTML = '';
+
+      rows.forEach(row => {
+        const price = Number(row.price) || 0;
+        priceMap[row.item] = price;
+
+        const box = document.createElement('div');
+        box.className = 'price-box';
+        box.innerHTML = `
+          <div class="name">${row.item}</div>
+          <div class="val">${price} ج / كجم</div>
+          ${row.updated ? `<div class="upd">تحديث: ${row.updated}</div>` : ''}
+        `;
+        listEl.appendChild(box);
+
+        const opt = document.createElement('option');
+        opt.value = row.item;
+        opt.textContent = `${row.item} (${price} ج/كجم)`;
+        selectEl.appendChild(opt);
+      });
+
+      if (previousSelection && priceMap[previousSelection] !== undefined) {
+        selectEl.value = previousSelection;
+      }
+
+      calcEstimate();
+      if (isFallback) {
+        showStatus('تم عرض أسعار استرشادية مؤقتة لعدم توفر اتصال مباشر بالشيت.', true);
+      }
+    }
+
+    async function loadPrices(showToast = false) {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("ضع_رابط_WEB_APP_هنا")) {
+        renderPrices(FALLBACK_PRICES, true);
+        return;
+      }
+
+      try {
+        const res = await fetch(SCRIPT_URL, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.status !== 'success' || !Array.isArray(json.data) || !json.data.length) {
+          throw new Error(json.message || 'لا توجد بيانات أسعار');
+        }
+        renderPrices(json.data, false);
+        if (showToast) showStatus('تم تحديث الأسعار من الشيت بنجاح.');
+      } catch (err) {
+        renderPrices(FALLBACK_PRICES, true);
+      }
+    }
+
+    function calcEstimate() {
+      const item = document.getElementById('item').value;
+      const qty = Number(document.getElementById('quantity').value);
+      const box = document.getElementById('estimateBox');
+
+      if (qty > 0 && priceMap[item]) {
+        const total = qty * priceMap[item];
+        box.style.display = 'block';
+        box.textContent = `القيمة الاسترشادية التقريبية: ${total.toLocaleString('ar-EG')} جنيه`;
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function setButtonsDisabled(disabled) {
+      document.getElementById('btnWa').disabled = disabled;
+      document.getElementById('btnCall').disabled = disabled;
+    }
+
+    async function submitOrder(contactType) {
+      const item = document.getElementById('item').value;
+      const qtyRaw = document.getElementById('quantity').value.trim();
+      const quantity = qtyRaw || 'غير محددة';
+      const area = document.getElementById('area').value;
+      const phoneRaw = document.getElementById('phone').value.trim();
+      const phone = phoneRaw || 'غير مسجل';
+
+      let ref = 'REF-TEMP';
+      setButtonsDisabled(true);
+
+      if (SCRIPT_URL && !SCRIPT_URL.includes("ضع_رابط_WEB_APP_هنا")) {
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ item, quantity, area, contactType, phone })
+          });
+          const json = await res.json();
+          if (json && json.ref) ref = json.ref;
+        } catch (err) {}
+      }
+
+      showStatus(`تم تسجيل الطلب برقم مرجعي: ${ref}`);
+      setButtonsDisabled(false);
+
+      if (contactType === 'واتساب') {
+        const text = [
+          'مرحباً، لدي طلب بيع خردة عبر (هات خردتك)',
+          `الرقم المرجعي: *${ref}*`,
+          `الصنف: ${item}`,
+          `الكمية التقريبية: ${quantity} كجم`,
+          `المنطقة: ${area}`,
+          `رقمي: ${phone}`
+        ].join('\n');
+        const url = `https://wa.me/${TRADER_PHONE}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = `tel:${TRADER_CALL}`;
+      }
+    }
+
+    loadPrices(false);
+  </script>
+</body>
+</html>
