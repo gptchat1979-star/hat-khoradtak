@@ -19,6 +19,10 @@
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
     .container { max-width: 480px; margin: 0 auto; }
     .header { text-align: center; margin-bottom: 16px; }
+    .logo {
+      width: 96px; height: 96px; border-radius: 22px; object-fit: cover;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); margin-bottom: 8px; background: #fff;
+    }
     .header h1 { color: var(--primary); margin: 0 0 6px; font-size: 26px; }
     .header p { margin: 0; color: var(--muted); font-size: 14px; }
     .card {
@@ -65,18 +69,43 @@
     .status-ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
     .status-err { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
     .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.5; }
+    .footer-actions { text-align: center; margin-top: 8px; }
+    .sales-link {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    /* نافذة حساب المبيعات */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal {
+      width: 100%; max-width: 460px; background: #fff; border-radius: 14px;
+      padding: 18px; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; color: var(--primary); font-size: 17px; }
+    .close-btn { border: none; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .stat { background: #f4f6f8; border-radius: 10px; padding: 10px; text-align: center; }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 16px; font-weight: 700; color: var(--primary); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 6px; text-align: center; }
+    th { background: #e8f5e9; color: var(--primary); }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>♻️ هات خردتك</h1>
+      <img class="logo" src="./logo.jpg" alt="شعار هات خردتك">
+      <h1>هات خردتك</h1>
       <p>أسعار اليوم الاسترشادية في الفشن ومراكز بني سويف</p>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>📊 أسعار الكيلو اليوم (استرشادية)</span>
+        <span>أسعار الكيلو اليوم (استرشادية)</span>
         <button type="button" class="refresh-btn" onclick="loadPrices(true)">تحديث</button>
       </div>
       <div id="pricesList" class="prices-grid">
@@ -108,10 +137,10 @@
       <div id="estimateBox" class="estimate" style="display:none;"></div>
 
       <button type="button" id="btnWa" class="btn btn-wa" onclick="submitOrder('واتساب')">
-        💬 إرسال التفاصيل واتساب للتاجر
+        إرسال التفاصيل واتساب للتاجر
       </button>
       <button type="button" id="btnCall" class="btn btn-call" onclick="submitOrder('اتصال مباشر')">
-        📞 اتصال مباشر بالتاجر
+        اتصال مباشر بالتاجر
       </button>
 
       <div id="statusBox" class="status-msg"></div>
@@ -120,14 +149,29 @@
         الدفع كاش عند الاستلام والوزن، والسعر النهائي بعد المعاينة والاتفاق مع التاجر.
       </p>
     </div>
+
+    <div class="footer-actions">
+      <button type="button" class="sales-link" onclick="openSalesModal()">
+        حساب المبيعات (كلمة سر)
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة حساب المبيعات -->
+  <div id="salesModal" class="modal-backdrop" onclick="if(event.target===this)closeSalesModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>حساب المبيعات والنسب</h3>
+        <button type="button" class="close-btn" onclick="closeSalesModal()">إغلاق</button>
+      </div>
+      <div id="salesContent"></div>
+    </div>
   </div>
 
   <script>
-    // ======== إعدادات المشروع ========
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyE0lRCBmNWeQ-qyW4HWmY493zTFIrt7D9IUEEEd1HcXRWSn2Cwr88l1KJvcyKCAMw/exec";
-    const TRADER_PHONE = "201000000000"; // عدّله لرقم واتساب التاجر بالصيغة الدولية
-    const TRADER_CALL = "01000000000";   // عدّله لرقم اتصال التاجر المباشر
-    // ==================================
+    const TRADER_PHONE = "201000000000"; // رقم واتساب التاجر بالصيغة الدولية
+    const TRADER_CALL = "01000000000";   // رقم اتصال التاجر المباشر
 
     const FALLBACK_PRICES = [
       { item: "حديد ومعادن", price: 18, updated: "" },
@@ -137,6 +181,13 @@
     ];
 
     let priceMap = {};
+
+    function formatDateAr(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString('ar-EG');
+    }
 
     function showStatus(msg, isError = false) {
       const box = document.getElementById('statusBox');
@@ -148,7 +199,7 @@
     function renderPrices(rows, isFallback = false) {
       const listEl = document.getElementById('pricesList');
       const selectEl = document.getElementById('item');
-      const previousSelection = selectEl.value;
+      const prev = selectEl.value;
 
       priceMap = {};
       listEl.innerHTML = '';
@@ -160,10 +211,11 @@
 
         const box = document.createElement('div');
         box.className = 'price-box';
+        const updText = formatDateAr(row.updated);
         box.innerHTML = `
           <div class="name">${row.item}</div>
           <div class="val">${price} ج / كجم</div>
-          ${row.updated ? `<div class="upd">تحديث: ${row.updated}</div>` : ''}
+          ${updText ? `<div class="upd">تحديث: ${updText}</div>` : ''}
         `;
         listEl.appendChild(box);
 
@@ -173,27 +225,17 @@
         selectEl.appendChild(opt);
       });
 
-      if (previousSelection && priceMap[previousSelection] !== undefined) {
-        selectEl.value = previousSelection;
-      }
-
+      if (prev && priceMap[prev] !== undefined) selectEl.value = prev;
       calcEstimate();
-      if (isFallback) {
-        showStatus('تم عرض أسعار استرشادية مؤقتة لعدم توفر اتصال مباشر بالشيت.', true);
-      }
+      if (isFallback) showStatus('تم عرض أسعار استرشادية مؤقتة.', true);
     }
 
     async function loadPrices(showToast = false) {
-      if (!SCRIPT_URL || SCRIPT_URL.includes("ضع_رابط_WEB_APP_هنا")) {
-        renderPrices(FALLBACK_PRICES, true);
-        return;
-      }
-
       try {
         const res = await fetch(SCRIPT_URL, { cache: 'no-store' });
         const json = await res.json();
         if (json.status !== 'success' || !Array.isArray(json.data) || !json.data.length) {
-          throw new Error(json.message || 'لا توجد بيانات أسعار');
+          throw new Error('no data');
         }
         renderPrices(json.data, false);
         if (showToast) showStatus('تم تحديث الأسعار من الشيت بنجاح.');
@@ -206,7 +248,6 @@
       const item = document.getElementById('item').value;
       const qty = Number(document.getElementById('quantity').value);
       const box = document.getElementById('estimateBox');
-
       if (qty > 0 && priceMap[item]) {
         const total = qty * priceMap[item];
         box.style.display = 'block';
@@ -223,43 +264,100 @@
 
     async function submitOrder(contactType) {
       const item = document.getElementById('item').value;
-      const qtyRaw = document.getElementById('quantity').value.trim();
-      const quantity = qtyRaw || 'غير محددة';
+      const quantity = document.getElementById('quantity').value.trim() || 'غير محددة';
       const area = document.getElementById('area').value;
-      const phoneRaw = document.getElementById('phone').value.trim();
-      const phone = phoneRaw || 'غير مسجل';
+      const phone = document.getElementById('phone').value.trim() || 'غير مسجل';
+      const payload = JSON.stringify({ item, quantity, area, contactType, phone });
 
       let ref = 'REF-TEMP';
       setButtonsDisabled(true);
 
-      if (SCRIPT_URL && !SCRIPT_URL.includes("ضع_رابط_WEB_APP_هنا")) {
+      if (contactType === 'اتصال مباشر') {
         try {
-          const res = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ item, quantity, area, contactType, phone })
-          });
-          const json = await res.json();
-          if (json && json.ref) ref = json.ref;
-        } catch (err) {}
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(SCRIPT_URL, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
+          } else {
+            fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, keepalive: true });
+          }
+        } catch (e) {}
+        setButtonsDisabled(false);
+        window.location.href = `tel:${TRADER_CALL}`;
+        return;
       }
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload
+        });
+        const json = await res.json();
+        if (json && json.ref) ref = json.ref;
+      } catch (err) {}
 
       showStatus(`تم تسجيل الطلب برقم مرجعي: ${ref}`);
       setButtonsDisabled(false);
 
-      if (contactType === 'واتساب') {
-        const text = [
-          'مرحباً، لدي طلب بيع خردة عبر (هات خردتك)',
-          `الرقم المرجعي: *${ref}*`,
-          `الصنف: ${item}`,
-          `الكمية التقريبية: ${quantity} كجم`,
-          `المنطقة: ${area}`,
-          `رقمي: ${phone}`
-        ].join('\n');
-        const url = `https://wa.me/${TRADER_PHONE}?text=${encodeURIComponent(text)}`;
-        window.open(url, '_blank', 'noopener,noreferrer');
-      } else {
-        window.location.href = `tel:${TRADER_CALL}`;
+      const text = [
+        'مرحباً، لدي طلب بيع خردة عبر (هات خردتك)',
+        `الرقم المرجعي: *${ref}*`,
+        `الصنف: ${item}`,
+        `الكمية التقريبية: ${quantity} كجم`,
+        `المنطقة: ${area}`,
+        `رقمي: ${phone}`
+      ].join('\n');
+      window.open(`https://wa.me/${TRADER_PHONE}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function closeSalesModal() {
+      document.getElementById('salesModal').style.display = 'none';
+    }
+
+    async function openSalesModal() {
+      const pin = prompt('أدخل كلمة سر حساب المبيعات:');
+      if (!pin) return;
+
+      const modal = document.getElementById('salesModal');
+      const content = document.getElementById('salesContent');
+      content.innerHTML = '<p style="text-align:center;">جاري تحميل حساب المبيعات...</p>';
+      modal.style.display = 'flex';
+
+      try {
+        const url = `${SCRIPT_URL}?action=sales&pin=${encodeURIComponent(pin.trim())}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+
+        if (data.status !== 'success') {
+          content.innerHTML = `<p style="color:#b71c1c;text-align:center;">${data.message || 'تعذر فتح التقرير'}</p>`;
+          return;
+        }
+
+        const rowsHtml = (data.sales || []).map(r => `
+          <tr>
+            <td>${r.ref}</td>
+            <td>${r.item}</td>
+            <td>${Number(r.amount || 0).toLocaleString('ar-EG')}</td>
+            <td>${Number(r.commission || 0).toLocaleString('ar-EG')}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4">لا توجد مبيعات مكتملة مسجلة بعد</td></tr>';
+
+        content.innerHTML = `
+          <div class="stats-grid">
+            <div class="stat"><div class="k">مبيعات مكتملة</div><div class="v">${data.completedCount}</div></div>
+            <div class="stat"><div class="k">إجمالي المبيعات</div><div class="v">${Number(data.totalSales || 0).toLocaleString('ar-EG')} ج</div></div>
+            <div class="stat"><div class="k">نسبتك (${data.commissionRatePercent}%)</div><div class="v">${Number(data.totalCommission || 0).toLocaleString('ar-EG')} ج</div></div>
+            <div class="stat"><div class="k">نقرات الاتصال</div><div class="v">${data.callClicks}</div></div>
+          </div>
+          <p style="font-size:12px;color:#5f6368;margin:0 0 8px;">نقرات الواتساب المسجلة: <b>${data.whatsappClicks}</b></p>
+          <table>
+            <thead>
+              <tr><th>المرجع</th><th>الصنف</th><th>المبيعات</th><th>نسبتك</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        content.innerHTML = '<p style="color:#b71c1c;text-align:center;">حدث خطأ أثناء الاتصال بالخادم.</p>';
       }
     }
 
